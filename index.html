@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài học Vật Lý 9: Kính lúp</title>
+    
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tải và cấu hình MathJax -->
+    <script>
+        MathJax = {
+          /* [THÊM MỚI] Báo cho MathJax nhận diện $...$ và $$...$$ */
+          tex: {
+            inlineMath: [['$', '$'], ['\\(', '\\)']],
+            displayMath: [['$$', '$$'], ['\\[', '\\]']]
+          },
+          /* [KẾT THÚC THÊM MỚI] */
+          
+          chtml: {
+            fontURL: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2'
+          },
+          startup: {
+            ready: () => {
+              MathJax.startup.defaultReady();
+              MathJax.startup.promise.then(() => {
+                console.log('MathJax đã tải xong!');
+              });
+            }
+          }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" id="MathJax-script" async></script>
+    
+    <!-- Tải Font Inter từ Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- CSS Tùy chỉnh -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f9ff; /* Rất nhạt (sky-50) */
+        }
+        
+        /* [THÊM MỚI] CSS cho nút gradient đã bị mất */
+        .gradient-btn {
+            background-image: linear-gradient(to right, #3730a3, #0ea5e9); /* from-indigo-800 to-sky-500 */
+        }
+        /* [KẾT THÚC THÊM MỚI] */
+        
+        /* Tab đang hoạt động (Desktop) */
+        @media (min-width: 768px) {
+            .tab-btn.active {
+                border-bottom-color: #0ea5e9; /* sky-500 */
+                color: #1e1b4b; /* indigo-950 */
+                font-weight: 600;
+                opacity: 1; /* Đảm bảo tab active rõ ràng */
+            }
+        }
+
+        /* Tab đang hoạt động (Mobile - trong sidebar) */
+        @media (max-width: 767px) {
+            .tab-btn.active {
+                background-color: #e0e7ff; /* indigo-100 */
+                color: #3730a3; /* indigo-800 */
+                font-weight: 600;
+            }
+        }
+        
+        /* Tab không hoạt động (Desktop) */
+        @media (min-width: 768px) {
+            .tab-btn {
+                color: #3730a3; /* indigo-800 */
+                opacity: 0.7;
+            }
+        }
+        
+        /* Tab không hoạt động (Mobile - trong sidebar) */
+        @media (max-width: 767px) {
+            .tab-btn {
+                color: #4338ca; /* indigo-700 */
+                opacity: 1;
+                transition: background-color 0.2s;
+            }
+            .tab-btn:hover {
+                background-color: #f0f9ff; /* sky-50 */
+            }
+        }
+        
+        /* [THÊM MỚI] CSS cho Tab và Hoạt ảnh */
+        .tab-panel {
+            display: none; /* Ẩn tất cả các panel */
+        }
+        
+        .tab-panel.active {
+            display: block; /* Chỉ hiện panel có class 'active' */
+        }
+
+        /* Tab 1: Trạng thái ban đầu */
+        .svg-ray-1, .svg-ray-2, .svg-ray-3 {
+            stroke-dasharray: 500;
+            stroke-dashoffset: 500;
+        }
+        
+        /* Tab 2: Trạng thái ban đầu */
+        .ray-trace, .ray-virtual {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+        }
+        .img-virtual {
+            opacity: 0;
+        }
+        
+        /* Tab 3: Trạng thái ban đầu */
+        .magnify-lens {
+            transform: translateX(-200px);
+        }
+        .magnify-object {
+            transform-origin: bottom left;
+            opacity: 0;
+        }
+
+        /* Khai báo Keyframes */
+        @keyframes draw-ray {
+            to { stroke-dashoffset: 0; }
+        }
+        @keyframes fade-in {
+            to { opacity: 1; }
+        }
+        @keyframes slide-in {
+            to { transform: translateX(0); }
+        }
+        @keyframes grow {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(3); opacity: 1; }
+        }
+
+        /* Kích hoạt hoạt ảnh CHỈ KHI TAB ĐANG MỞ */
+        .tab-panel.active .svg-ray-1 {
+            animation: draw-ray 2s ease-out forwards;
+        }
+        .tab-panel.active .svg-ray-2 {
+            animation: draw-ray 2s ease-out 0.5s forwards;
+        }
+        .tab-panel.active .svg-ray-3 {
+            animation: draw-ray 2s ease-out 1s forwards;
+        }
+
+        .tab-panel.active #ray-trace-1 { /* Sử dụng ID cho tia 1 */
+            animation: draw-ray 2s ease-out forwards;
+        }
+        .tab-panel.active #ray-trace-2 { /* Sử dụng ID cho tia 2 */
+            animation: draw-ray 2s ease-out 0.5s forwards;
+        }
+        .tab-panel.active .ray-virtual {
+            animation: draw-ray 2s ease-out 1.5s forwards;
+        }
+        .tab-panel.active .img-virtual {
+            animation: fade-in 1s ease-out 2.5s forwards;
+        }
+
+        .tab-panel.active .magnify-lens {
+            animation: slide-in 1.5s ease-out forwards;
+        }
+        .tab-panel.active .magnify-object {
+            animation: grow 1.5s ease-out 1s forwards;
+        }
+        /* [KẾT THÚC THÊM MỚI] */
+
+    </style>
+</head>
+<body class="text-indigo-900">
+
+    <!-- 1. Trang mở đầu (Bìa sách) -->
+    <div id="splash-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-sky-200 via-indigo-100 to-sky-100 p-8 text-center">
+        <div class="bg-white/80 backdrop-blur-sm p-10 md:p-16 rounded-2xl shadow-xl">
+            <h1 class="text-4xl md:text-6xl font-bold text-indigo-800 mb-4">Bài học Vật Lý 9</h1>
+            <h2 class="text-3xl md:text-5xl font-semibold text-sky-600 mb-8">Chủ đề: Kính lúp</h2>
+            <p class="text-xl md:text-2xl text-indigo-700 mb-12">Thầy Lâm</p>
+            <button id="start-btn" class="px-10 py-4 rounded-full text-white text-xl font-bold gradient-btn transform transition duration-300 hover:scale-105 hover:shadow-2xl focus:outline-none focus:ring-4 focus:ring-indigo-300">
+                Bắt đầu học
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. Nội dung chính (Ẩn ban đầu) -->
+    <div id="main-content" class="hidden">
+        <div class="container mx-auto p-4 md:p-8">
+            <!-- Tiêu đề chính -->
+            <header class="text-center my-8 flex justify-between items-center md:block">
+                <!-- Nút Hamburger (chỉ hiện trên mobile) -->
+                <button id="menu-btn" class="md:hidden p-2 rounded-lg text-indigo-800 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+
+                <!-- Tiêu đề (căn giữa trên desktop, bên phải trên mobile) -->
+                <div class="text-center flex-grow md:flex-grow-0">
+                    <h1 class="text-3xl md:text-4xl font-bold text-indigo-800">Bài học: Kính lúp</h1>
+                    <p class="text-lg md:text-xl text-sky-600">Với Thầy Lâm</p>
+                </div>
+                <!-- Thêm một div trống để căn giữa tiêu đề trên mobile -->
+                <div class="md:hidden w-10"></div>
+            </header>
+
+            <!-- Overlay (che mờ khi mở menu) -->
+            <div id="menu-overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"></div>
+
+            <!-- Thanh điều hướng Tab (Sidebar trên mobile) -->
+            <nav id="tab-nav" class="fixed top-0 left-0 h-full w-72 bg-white z-40 shadow-xl transform -translate-x-full transition-transform duration-300 ease-in-out 
+                                 md:relative md:flex md:w-auto md:h-auto md:bg-transparent md:transform-none md:z-auto md:shadow-none md:flex-wrap md:justify-center md:border-b-2 md:border-indigo-200 md:mb-8 md:space-x-4">
+                
+                <!-- Header của sidebar (chỉ trên mobile) -->
+                <div class="md:hidden p-4 border-b border-indigo-200 flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-indigo-800">Chủ đề bài học</h3>
+                    <button id="close-menu-btn" class="p-2 rounded-lg text-indigo-800 hover:bg-indigo-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Các link tab (sắp xếp dọc trên mobile) -->
+                <div class="flex flex-col p-4 space-y-2 md:flex-row md:p-0 md:space-y-0 md:space-x-4">
+                    <button data-tab-target="#intro" class="tab-btn active text-left px-4 py-3 text-lg font-medium rounded-lg 
+                                                    md:rounded-t-lg md:rounded-b-none md:border-b-4 md:border-transparent md:py-2 md:transition md:duration-300">
+                        Giới thiệu
+                    </button>
+                    <button data-tab-target="#tab1" class="tab-btn text-left px-4 py-3 text-lg font-medium rounded-lg 
+                                                  md:rounded-t-lg md:rounded-b-none md:border-b-4 md:border-transparent md:py-2 md:transition md:duration-300">
+                        Kính lúp là gì?
+                    </button>
+                    <button data-tab-target="#tab2" class="tab-btn text-left px-4 py-3 text-lg font-medium rounded-lg 
+                                                  md:rounded-t-lg md:rounded-b-none md:border-b-4 md:border-transparent md:py-2 md:transition md:duration-300">
+                        Ảnh qua kính lúp
+                    </button>
+                    <button data-tab-target="#tab3" class="tab-btn text-left px-4 py-3 text-lg font-medium rounded-lg 
+                                                  md:rounded-t-lg md:rounded-b-none md:border-b-4 md:border-transparent md:py-2 md:transition md:duration-300">
+                        Số bội giác
+                    </button>
+                    <button data-tab-target="#test" class="tab-btn text-left px-4 py-3 text-lg font-medium rounded-lg 
+                                                  md:rounded-t-lg md:rounded-b-none md:border-b-4 md:border-transparent md:py-2 md:transition md:duration-300">
+                        Kiểm tra
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Khối nội dung các Tab -->
+            <div id="tab-content-container">
+
+                <!-- Tab 1: Giới thiệu -->
+                <div id="intro" class="tab-panel active p-6 md:p-10 bg-white rounded-xl shadow-lg border border-indigo-100">
+                    <h2 class="text-3xl font-semibold text-indigo-700 mb-4">Lời chào từ Thầy Lâm</h2>
+                    <div class="text-lg space-y-4 leading-relaxed text-gray-800">
+                        <p>Chào các em, Thầy Lâm đây!</p>
+                        <p>Các em có bao giờ đọc truyện Sherlock Holmes và thấy ông ấy dùng một chiếc kính nhỏ để soi dấu vết không? Hay các em có từng thắc mắc làm thế nào mà một giọt sương sớm lại có thể "phóng to" chiếc lá mà nó đậu trên?</p>
+                        <p>Tất cả những điều kỳ diệu đó đều liên quan đến một vật mà hôm nay chúng ta sẽ học: <strong class="text-sky-600">Kính lúp</strong>.</p>
+                        <p>Kính lúp không phải là phép thuật, mà là một ứng dụng tuyệt vời của Vật Lý. Nó giống như một "cánh cửa" giúp chúng ta nhìn thấy một thế giới nhỏ bé mà mắt thường không thể thấy rõ. Người thợ sửa đồng hồ dùng nó để thấy từng bánh răng tí hon, nhà sinh vật học dùng nó để quan sát một con kiến. </p>
+                        <p>Bài học hôm nay không chỉ là về công thức, mà là về cách chúng ta "nhìn thấy" thế giới. Hãy cùng thầy khám phá xem chiếc kính đơn giản này lại có sức mạnh phi thường đến vậy nhé!</p>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Chủ đề con 1 - Kính lúp là gì? -->
+                <div id="tab1" class="tab-panel p-6 md:p-10 bg-white rounded-xl shadow-lg border border-indigo-100">
+                    <h2 class="text-3xl font-semibold text-indigo-700 mb-6">Chủ đề 1: Kính lúp là gì?</h2>
+                    <div class="flex flex-col md:flex-row gap-8">
+                        <!-- Phần lý thuyết -->
+                        <div class="md:w-1/2 space-y-4 text-lg">
+                            <h3 class="text-2xl font-semibold text-sky-600">1. Tóm tắt kiến thức</h3>
+                            <p>Kính lúp thực chất là một <strong class="text-indigo-700">thấu kính hội tụ</strong> có tiêu cự ngắn (thường là vài centimet).</p>
+                            <p>Nó được dùng để quan sát các vật nhỏ.</p>
+                            
+                            <h3 class="text-2xl font-semibold text-sky-600 mt-4">2. Câu chuyện ngụ ngôn</h3>
+                            <p>Giống như một người bạn tốt, kính lúp "hội tụ" những điều tốt đẹp (tia sáng) lại một điểm, làm cho chúng trở nên rõ ràng và mạnh mẽ hơn. Khi em đặt nó đúng chỗ, nó sẽ cho em thấy những chi tiết mà em chưa từng nhận ra.</p>
+                            
+                            <h3 class="text-2xl font-semibold text-yellow-600 mt-4">3. Ví dụ</h3>
+                            <p>Một kính lúp có ghi "5x". Con số này cho biết điều gì? Chúng ta sẽ tìm hiểu ở Chủ đề 3. Nhưng trước hết, hãy hiểu rằng nó là một thấu kính hội tụ có khả năng phóng to ảnh.</p>
+                        </div>
+                        
+                        <!-- Phần mô phỏng SVG -->
+                        <div class="md:w-1/2 p-4 bg-sky-50 rounded-lg border border-sky-200">
+                            <h3 class="text-2xl font-semibold text-indigo-700 mb-4 text-center">Mô phỏng: Thấu kính hội tụ</h3>
+                            <svg viewBox="0 0 400 250" class="w-full h-auto">
+                                <!-- Trục chính -->
+                                <line x1="0" y1="125" x2="400" y2="125" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4"/>
+                                <!-- Thấu kính hội tụ -->
+                                <path d="M 180 20 Q 220 125 180 230" stroke="#4f46e5" stroke-width="3" fill="none"/>
+                                <path d="M 180 20 Q 140 125 180 230" stroke="#4f46e5" stroke-width="3" fill="none"/>
+                                <line x1="180" y1="20" x2="180" y2="230" stroke="#4f46e5" stroke-width="3"/>
+                                
+                                <!-- Tiêu điểm F' -->
+                                <circle cx="300" cy="125" r="3" fill="#0ea5e9"/>
+                                <text x="295" y="150" font-size="16" fill="#0ea5e9" font-weight="bold">F'</text>
+                                
+                                <!-- Các tia sáng song song -->
+                                <path class="svg-ray-1" d="M 0 75 L 180 75 L 300 125" stroke="#0ea5e9" stroke-width="2" fill="none"/>
+                                <path class="svg-ray-2" d="M 0 125 L 180 125 L 300 125" stroke="#0ea5e9" stroke-width="2" fill="none" stroke-opacity="0.5"/>
+                                <path class="svg-ray-3" d="M 0 175 L 180 175 L 300 125" stroke="#0ea5e9" stroke-width="2" fill="none"/>
+                                
+                                <!-- Mũi tên chỉ hướng tia sáng -->
+                                <polygon points="175,72 180,75 175,78" fill="#0ea5e9" class="svg-ray-1" />
+                                <polygon points="295,122 300,125 295,128" fill="#0ea5e9" class="svg-ray-1" />
+                                <polygon points="175,172 180,175 175,178" fill="#0ea5e9" class="svg-ray-3" />
+                                <polygon points="295,122 300,125 295,128" fill="#0ea5e9" class="svg-ray-3" />
+                            </svg>
+                            <p class="text-center text-indigo-800 italic mt-2">Các tia sáng song song sau khi qua thấu kính hội tụ sẽ hội tụ tại tiêu điểm ảnh F'.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Chủ đề con 2 - Ảnh tạo bởi kính lúp -->
+                <div id="tab2" class="tab-panel p-6 md:p-10 bg-white rounded-xl shadow-lg border border-indigo-100">
+                    <h2 class="text-3xl font-semibold text-indigo-700 mb-6">Chủ đề 2: Cách tạo ảnh qua kính lúp</h2>
+                    <div class="flex flex-col md:flex-row gap-8">
+                        <!-- Phần lý thuyết -->
+                        <div class="md:w-1/2 space-y-4 text-lg">
+                            <h3 class="text-2xl font-semibold text-sky-600">1. Tóm tắt kiến thức</h3>
+                            <p>Để nhìn thấy ảnh qua kính lúp, ta phải đặt vật (AB) nằm <strong class="text-indigo-700">trong khoảng tiêu cự</strong> của kính.</p>
+                            <p>Khi đó, kính lúp sẽ tạo ra một <strong class="text-indigo-700">ảnh ảo (A'B')</strong>, cùng chiều và lớn hơn vật.</p>
+                            <p>Công thức xác định vị trí: $\frac{1}{f} = \frac{1}{d} + \frac{1}{d'}$</p>
+                            <ul class="list-disc list-inside">
+                                <li>$f > 0$ (thấu kính hội tụ)</li>
+                                <li>Vật thật: $d > 0$</li>
+                                <li>Ta cần $d < f$</li>
+                                <li>Khi đó $d' < 0$ (ảnh ảo)</li>
+                            </ul>
+                            <p>Mắt của chúng ta sẽ nhìn thấy ảnh ảo A'B' đó.</p>
+                        </div>
+                        
+                        <!-- Phần mô phỏng SVG -->
+                        <div class="md:w-1/2 p-4 bg-sky-50 rounded-lg border border-sky-200">
+                            <h3 class="text-2xl font-semibold text-indigo-700 mb-4 text-center">Mô phỏng: Dựng ảnh qua kính lúp</h3>
+                            <svg viewBox="0 0 500 300" class="w-full h-auto">
+                                <!-- Trục chính -->
+                                <line x1="0" y1="150" x2="500" y2="150" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4"/>
+                                <!-- Thấu kính -->
+                                <line x1="250" y1="20" x2="250" y2="280" stroke="#4f46e5" stroke-width="3"/>
+                                <text x="255" y="15" font-size="16" fill="#4f46e5" font-weight="bold">O</text>
+                                
+                                <!-- Tiêu điểm F và F' -->
+                                <circle cx="150" cy="150" r="3" fill="#0ea5e9"/>
+                                <text x="145" y="170" font-size="16" fill="#0ea5e9" font-weight="bold">F</text>
+                                <circle cx="350" cy="150" r="3" fill="#0ea5e9"/>
+                                <text x="345" y="170" font-size="16" fill="#0ea5e9" font-weight="bold">F'</text>
+                                
+                                <!-- Vật AB (trong F) -->
+                                <line x1="200" y1="150" x2="200" y2="100" stroke="#4f46e5" stroke-width="4"/>
+                                <polygon points="195,100 205,100 200,90" fill="#4f46e5"/>
+                                <text x="205" y="125" font-size="16" fill="#4f46e5" font-weight="bold">AB</text>
+                                
+                                <!-- Tia 1 (qua O) -->
+                                <path class="ray-trace" id="ray-trace-1" d="M 200 100 L 250 150 L 300 200" stroke="#ef4444" stroke-width="2" fill="none"/>
+                                <!-- Tia 2 (song song trục chính) -->
+                                <path class="ray-trace" id="ray-trace-2" d="M 200 100 L 250 100 L 350 150 L 450 200" stroke="#ef4444" stroke-width="2" fill="none"/>
+                                
+                                <!-- Đường kéo dài (ảnh ảo) -->
+                                <path class="ray-virtual" d="M 250 150 L 100 0" stroke="#ef4444" stroke-width="2" fill="none" stroke-dasharray="5"/>
+                                <path class="ray-virtual" d="M 250 100 L 100 -50" stroke="#ef4444" stroke-width="2" fill="none" stroke-dasharray="5"/>
+                                
+                                <!-- Ảnh ảo A'B' -->
+                                <g class="img-virtual">
+                                    <line x1="100" y1="150" x2="100" y2="0" stroke="#4f46e5" stroke-width="4" stroke-opacity="0.6" stroke-dasharray="5"/>
+                                    <polygon points="95,0 105,0 100,-10" fill="#4f46e5" fill-opacity="0.6"/>
+                                    <text x="50" y="75" font-size="16" fill="#4f46e5" font-weight="bold" fill-opacity="0.6">A'B'</S>
+                                </g>
+                            </svg>
+                            <p class="text-center text-indigo-800 italic mt-2">Vật AB (màu tím) đặt trong tiêu cự F, cho ảnh ảo A'B' (màu tím mờ) lớn hơn và cùng chiều.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Chủ đề con 3 - Số bội giác -->
+                <div id="tab3" class="tab-panel p-6 md:p-10 bg-white rounded-xl shadow-lg border border-indigo-100">
+                    <h2 class="text-3xl font-semibold text-indigo-700 mb-6">Chủ đề 3: Số bội giác của kính lúp</h2>
+                    <div class="flex flex-col md:flex-row gap-8">
+                        <!-- Phần lý thuyết -->
+                        <div class="md:w-1/2 space-y-4 text-lg">
+                            <h3 class="text-2xl font-semibold text-sky-600">1. Tóm tắt kiến thức</h3>
+                            <p>Số bội giác ($G$) là đại lượng cho biết ảnh mà mắt thu được qua kính lúp lớn hơn bao nhiêu lần so với ảnh thu được khi quan sát vật trực tiếp (ở vị trí gần mắt nhất).</p>
+                            <p>Điểm gần mắt nhất mà ta có thể nhìn rõ vật gọi là <strong class="text-indigo-700">điểm cực cận (Đ)</strong>. Với mắt bình thường, $Đ \approx 25 \text{ cm}$.</p>
+                            
+                            <h3 class="text-2xl font-semibold text-sky-600 mt-4">2. Công thức</h3>
+                            <p>Khi ngắm chừng ở vô cực (đặt vật tại tiêu điểm F), số bội giác được tính bằng công thức:</p>
+                            <div class="bg-sky-50 p-4 rounded-lg border border-sky-200 text-center">
+                                <p class="text-xl text-indigo-900 font-semibold">
+                                    $G = \frac{25}{f}$
+                                </p>
+                            </div>
+                            <ul class="list-disc list-inside">
+                                <li>$G$: Số bội giác (không có đơn vị, thường ký hiệu thêm 'x', ví dụ 5x)</li>
+                                <li>$f$: Tiêu cự của kính (đơn vị: cm)</li>
+                            </ul>
+                            
+                            <h3 class="text-2xl font-semibold text-yellow-600 mt-4">3. Ví dụ</h3>
+                            <p>Một kính lúp có tiêu cự $f = 5 \text{ cm}$. Số bội giác của kính là:</p>
+                            <p>$G = \frac{25}{5} = 5$</p>
+                            <p>Vậy kính lúp này có số bội giác là 5x.</p>
+                        </div>
+                        
+                        <!-- Phần mô phỏng SVG -->
+                        <div class="md:w-1/2 p-4 bg-sky-50 rounded-lg border border-sky-200">
+                            <h3 class="text-2xl font-semibold text-indigo-700 mb-4 text-center">Mô phỏng: Phóng to vật</h3>
+                            <svg viewBox="0 0 400 250" class="w-full h-auto" overflow="hidden">
+                                <!-- Con mắt -->
+                                <path d="M 350 125 Q 320 100 300 125 Q 320 150 350 125" stroke="#3730a3" stroke-width="2" fill="#e0f2fe"/>
+                                <circle cx="325" cy="125" r="10" fill="#1e1b4b"/>
+                                <text x="360" y="130" font-size="16" fill="#1e1b4b">Mắt</text>
+                                
+                                <!-- Vật thật ban đầu -->
+                                <g id="object-small">
+                                    <line x1="150" y1="125" x2="150" y2="100" stroke="#4f46e5" stroke-width="3"/>
+                                    <polygon points="147,100 153,100 150,95" fill="#4f46e5"/>
+                                </g>
+                                
+                                <!-- Vật được phóng to (ảnh ảo) -->
+                                <g class="magnify-object" style="opacity: 0;">
+                                    <line x1="150" y1="125" x2="150" y2="25" stroke="#4f46e5" stroke-width="3" stroke-dasharray="4" stroke-opacity="0.7"/>
+                                    <polygon points="147,25 153,25 150,15" fill="#4f46e5" fill-opacity="0.7"/>
+                                </g>
+                                
+                                <!-- Kính lúp (hoạt ảnh) -->
+                                <g class="magnify-lens">
+                                    <circle cx="200" cy="125" r="40" stroke="#4f46e5" stroke-width="4" fill="#c0e7ff" fill-opacity="0.3"/>
+                                    <line x1="200" y1="165" x2="180" y2="205" stroke="#1e1b4b" stroke-width="5"/>
+                                </g>
+                            </svg>
+                            <p class="text-center text-indigo-800 italic mt-2">Khi kính lúp (màu xanh) trượt vào vị trí, mắt sẽ nhìn thấy ảnh ảo (nét đứt) lớn hơn vật thật.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 5: Kiểm tra -->
+                <div id="test" class="tab-panel">
+                    <h2 class="text-3xl font-semibold text-indigo-700 mb-6 text-center">Bài kiểm tra: Kính lúp</h2>
+                    <div class="bg-white rounded-xl shadow-lg border border-indigo-100 overflow-hidden">
+                        
+                        <!-- Iframe nội dung kiểm tra -->
+                        <iframe 
+                            id="quiz-iframe"
+                            src="https://phy9-20251110.netlify.app/" 
+                            class="w-full h-[80vh] border-0"
+                            title="Bài kiểm tra Vật Lý 9"
+                            sandbox="allow-scripts allow-same-origin allow-forms"
+                        >
+                        </iframe>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        
+        <!-- Chân trang -->
+        <footer class="text-center p-8 mt-12 border-t border-indigo-200">
+            <p class="text-indigo-700">Chúc các em học tốt!</p>
+            <p class="text-indigo-600 text-sm">© Thầy Lâm - 2025</p>
+        </footer>
+    </div>
+
+    <!-- JavaScript chính -->
+    <script>
+        // Chờ DOM tải xong
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. Xử lý màn hình mở đầu
+            const startBtn = document.getElementById('start-btn');
+            const splashScreen = document.getElementById('splash-screen');
+            const mainContent = document.getElementById('main-content');
+
+            if (startBtn) {
+                startBtn.addEventListener('click', () => {
+                    // Ẩn màn hình mở đầu với hiệu ứng mờ dần
+                    splashScreen.classList.add('transition-opacity', 'duration-500', 'opacity-0');
+                    setTimeout(() => {
+                        splashScreen.style.display = 'none';
+                    }, 500);
+                    
+                    // Hiện nội dung chính
+                    mainContent.classList.remove('hidden');
+
+                    // SỬA LỖI MATHJAX: Yêu cầu MathJax render lại sau khi nội dung đã hiện
+                    if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                        console.log('Đang render lại MathJax...');
+                        window.MathJax.typesetPromise();
+                    }
+                });
+            }
+
+            // 2. Xử lý hệ thống Tab
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabPanels = document.querySelectorAll('.tab-panel');
+            /* [THÊM MỚI] Lấy các phần tử của menu mobile */
+            const menuBtn = document.getElementById('menu-btn');
+            const closeMenuBtn = document.getElementById('close-menu-btn');
+            const menuOverlay = document.getElementById('menu-overlay');
+            const tabNav = document.getElementById('tab-nav');
+
+            /* [THÊM MỚI] Hàm mở/đóng menu */
+            function openMenu() {
+                if (tabNav) tabNav.classList.remove('-translate-x-full');
+                if (menuOverlay) menuOverlay.classList.remove('hidden');
+            }
+
+            function closeMenu() {
+                if (tabNav) tabNav.classList.add('-translate-x-full');
+                if (menuOverlay) menuOverlay.classList.add('hidden');
+            }
+
+            /* [THÊM MỚI] Gán sự kiện cho các nút menu */
+            if (menuBtn) {
+                menuBtn.addEventListener('click', openMenu);
+            }
+            if (closeMenuBtn) {
+                closeMenuBtn.addEventListener('click', closeMenu);
+            }
+            if (menuOverlay) {
+                menuOverlay.addEventListener('click', closeMenu);
+            }
+            /* [KẾT THÚC THÊM MỚI] */
+
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetId = button.getAttribute('data-tab-target');
+                    
+                    // Xóa 'active' khỏi tất cả các nút
+                    tabButtons.forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    
+                    // Thêm 'active' cho nút được nhấp
+                    button.classList.add('active');
+                    
+                    // Ẩn tất cả các panel
+                    tabPanels.forEach(panel => {
+                        panel.classList.remove('active');
+                    });
+                    
+                    // Hiển thị panel mục tiêu
+                    const targetPanel = document.querySelector(targetId);
+                    if (targetPanel) {
+                        targetPanel.classList.add('active');
+                    }
+
+                    /* [THÊM MỚI] Đóng menu sau khi chọn 1 tab */
+                    if (window.innerWidth < 768) { // 768px là breakpoint 'md' của Tailwind
+                        closeMenu();
+                    }
+                    /* [KẾT THÚC THÊM MỚI] */
+
+                    // Tải lại iframe nếu đó là tab test để làm mới bài kiểm tra
+                    if (targetId === '#test') {
+                        const iframe = document.getElementById('quiz-iframe');
+                        if (iframe) {
+                            iframe.src = iframe.src; // Tải lại URL
+                        }
+                    }
+                });
+            });
+            
+            // Tải MathJax (nếu cần render lại)
+            // MathJax.typesetPromise(); // Thông thường không cần gọi lại trừ khi nội dung động
+        });
+    </script>
+
+</body>
+</html>
